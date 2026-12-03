@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+set -eu
+
+script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+font_size=${ROSE_FONT_SIZE:-4}
+python_binary=$(command -v python3 || command -v python)
+
+if command -v ghostty >/dev/null 2>&1; then
+    exec ghostty \
+        --font-size="$font_size" \
+        --background=000000 \
+        --background-opacity=1 \
+        --background-blur=false \
+        --window-padding-x=0 \
+        --window-padding-y=0 \
+        --fullscreen=true \
+        --confirm-close-surface=false \
+        -e "$python_binary" "$script_directory/rose.py"
+fi
+
+if command -v kitty >/dev/null 2>&1; then
+    exec kitty \
+        -o font_size="$font_size" \
+        -o background=#000000 \
+        -o background_opacity=1.0 \
+        -o window_padding_width=0 \
+        --start-as=fullscreen \
+        "$python_binary" "$script_directory/rose.py"
+fi
+
+exec "$python_binary" "$script_directory/rose.py"
