@@ -122,7 +122,7 @@ GREEN_EXPOSURE = 0.8
 GREEN_CONTRAST = 1.25
 HAZE_COLOR = hex_to_linear(0x3A0A22)
 PARTICLE_WHITE = hex_to_srgb(0xFFFFFF)
-PARTICLE_PINK = hex_to_srgb(0xFFD0E6)
+PARTICLE_TINT = hex_to_srgb(0xFFD0E6)
 STAR_COLOR = hex_to_srgb(0xFFF0F6)
 LUMA_WEIGHTS = np.array([0.2126, 0.7152, 0.0722])
 
@@ -176,6 +176,18 @@ def lookup_tone_gradient(table, tones, values):
 
 
 PETAL_TABLE = tone_table(PETAL_BASE_COLORS, PETAL_MIDDLE_COLORS, PETAL_TIP_COLORS)
+
+
+def apply_theme(text, base_colors, middle_colors, tip_colors, haze_color, particle_tint):
+    global SURFACE_TEXT, PETAL_TABLE, HAZE_COLOR, PARTICLE_TINT
+    SURFACE_TEXT = np.frombuffer(text.encode("ascii"), dtype=np.uint8)
+    PETAL_TABLE = tone_table(
+        np.stack([hex_to_linear(value) for value in base_colors]),
+        np.stack([hex_to_linear(value) for value in middle_colors]),
+        np.stack([hex_to_linear(value) for value in tip_colors]),
+    )
+    HAZE_COLOR = hex_to_linear(haze_color)
+    PARTICLE_TINT = hex_to_srgb(particle_tint)
 GREEN_TABLE = tone_table(GREEN_BASE_COLORS, GREEN_MIDDLE_COLORS, GREEN_TIP_COLORS)
 
 
@@ -734,7 +746,7 @@ class RoseRenderer:
         twinkle = 0.55 + 0.45 * np.sin(11.0 * seconds + particles.phase)
         inside = (x >= 0.0) & (x < self.columns) & (y >= 0.0) & (y < self.rows)
         cell = y[inside].astype(np.int64) * self.columns + x[inside].astype(np.int64)
-        base_color = PARTICLE_WHITE + (PARTICLE_PINK - PARTICLE_WHITE) * gather
+        base_color = PARTICLE_WHITE + (PARTICLE_TINT - PARTICLE_WHITE) * gather
         foreground[cell] = np.rint(np.clip(base_color * (twinkle[inside] * alpha)[:, None], 0.0, 255.0)).astype(np.uint8)
         clustered = gather > 0.5
         glyphs[cell] = np.where(
