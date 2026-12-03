@@ -75,6 +75,8 @@ SPACE = ord(" ")
 PETAL_MATERIAL = 0
 GREEN_MATERIAL = 1
 
+SYNC_BEGIN = b"\x1b[?2026h"
+SYNC_END = b"\x1b[?2026l"
 RECORD_WIDTH = 49
 SEGMENT_STARTS = (0, 10, 29, 48)
 SEGMENT_LENGTHS = (10, 19, 19, 1)
@@ -807,7 +809,7 @@ class FrameEncoder:
 
 class Terminal:
     ENTER = b"\x1b]11;#000000\x07\x1b[?1049h\x1b[?25l\x1b[0m\x1b[48;2;0;0;0m\x1b[2J"
-    LEAVE = b"\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l\x1b]111\x07"
+    LEAVE = b"\x1b[?2026l\x1b[0m\x1b[2J\x1b[?25h\x1b[?1049l\x1b]111\x07"
 
     def __enter__(self):
         self.windows = os.name == "nt"
@@ -884,11 +886,10 @@ class FrameWriter:
 
     def run(self):
         while (frame := self.frames.get()) is not None:
-            if isinstance(frame, bytes):
-                self.terminal.write(frame)
-            else:
+            if not isinstance(frame, bytes):
                 encoder, *cells = frame
-                self.terminal.write(encoder.encode(*cells))
+                frame = encoder.encode(*cells)
+            self.terminal.write(SYNC_BEGIN + frame + SYNC_END)
 
     def submit(self, frame):
         self.frames.put(frame)
@@ -904,6 +905,8 @@ def handle_termination(*_):
 
 def main():
     signal.signal(signal.SIGTERM, handle_termination)
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, handle_termination)
     renderer = RoseRenderer()
     try:
         with Terminal() as terminal:
